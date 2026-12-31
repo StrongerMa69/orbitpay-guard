@@ -8,7 +8,7 @@ from decimal import Decimal
 from orbitpay_guard.policy import AssetCaps, MultiAssetPolicy, evaluate_asset
 from orbitpay_guard.audit import AuditLog
 
-MERCHANT = "G" + "A" * 55  # replace with the real allowlisted destination
+MERCHANT = "GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR"  # demo merchant (testnet proof); replace with yours
 
 policy = MultiAssetPolicy(
     allowlist={MERCHANT},

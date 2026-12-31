@@ -38,6 +38,7 @@
         <button data-preset="approved">✅ Approved: 1.5 XLM</button>
         <button data-preset="stranger">👤 Stranger destination</button>
         <button data-preset="nomemo">📝 No memo</button>
+        <button data-preset="frozen">🧊 Frozen (emergency stop)</button>
       </div>
       <label>Destination account</label>
       <input id="destination" spellcheck="false">
@@ -71,15 +72,16 @@
     <ul>
       <li>Over-cap <b>999 XLM</b> request refused <b>before signing</b>; compliant <b>1.5 XLM</b> payment submitted and Horizon-verified.</li>
       <li>Transaction: <a href="https://stellar.expert/explorer/testnet/tx/c6062ff160d3b3c380e825cc47f15490b991843e0b697da14c25f07b7eb35a0e">c6062ff1…35a0e</a> · ledger 6535584 · memo “orbitpay demo” · successful: true</li>
-      <li>Code, tests and CLI demo: <a href="https://github.com/StrongerMa69/orbitpay-guard">github.com/StrongerMa69/orbitpay-guard</a></li>
+      <li>Soroban SpendingGuard contract: <a href="https://lab.stellar.org/r/testnet/contract/CCMFYPKXYYJJY6OP25XC2FNZKTFM3PKEPVFP6DMEHYP7WSI2UA5KPKC3">CCMFYPKX…KPKC3</a> · approved authorize <a href="https://stellar.expert/explorer/testnet/tx/4725618d97c20ff339338465397cf1d688c0784341a84021ffe0e7f13e335e67">4725618d…</a> · denied 999 XLM <a href="https://stellar.expert/explorer/testnet/tx/c9c3a843d5164c17398d49b14e68895e1b5a3f440ad3a229685e18b1dc8601c3">c9c3a843…</a></li>
+      <li>Demo video: <a href="https://youtu.be/s90Um0rF-WE">youtu.be/s90Um0rF-WE</a> · Code, tests and CLI demo: <a href="https://github.com/StrongerMa69/orbitpay-guard">github.com/StrongerMa69/orbitpay-guard</a></li>
     </ul>
-    <p class="note">Honest status: policy engine + tests + testnet submission working. Mainnet mode is deliberately opt-in only and not enabled; no real funds, no users claimed. Built for Stellar Hacks: Full Orbit.</p>
+    <p class="note">Honest status: policy engine + tests + testnet payment + Soroban authorize registry working. The contract records authorization; it does not custody or move funds, and a raw key holder outside the guard can still sign — see SECURITY.md in the repo. Mainnet mode is deliberately opt-in only and not enabled; no real funds, no users claimed. Built for Stellar Hacks: Full Orbit.</p>
   </section>
 </main>
 <script type="module">
 import { evaluatePolicy, requestHash } from "./policy.js";
 const MERCHANT = "GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR";
-const STRANGER = "G" + "B".repeat(55);
+const STRANGER = "GBI4UEL6PBGICRBKHR46X262KOXP52KOBFFAXS33ASS4QKCN2YPZSTSP"; // valid account, not allowlisted
 const policy = { allowlist: [MERCHANT], maxPerTxXlm: 5, maxPerDayXlm: 20, requireMemo: true, spentTodayXlm: 0 };
 const $ = (id) => document.getElementById(id);
 $("allowlist").textContent = MERCHANT;
@@ -88,8 +90,9 @@ const presets = {
   approved: { destination: MERCHANT, amount: "1.5", memo: "orbitpay demo" },
   stranger: { destination: STRANGER, amount: "1", memo: "invoice 42" },
   nomemo:   { destination: MERCHANT, amount: "1", memo: "" },
+  frozen:   { destination: MERCHANT, amount: "1.5", memo: "orbitpay demo", frozen: true },
 };
-function apply(p){ $("destination").value=p.destination; $("amount").value=p.amount; $("memo").value=p.memo; }
+function apply(p){ $("destination").value=p.destination; $("amount").value=p.amount; $("memo").value=p.memo; policy.frozen = !!p.frozen; }
 async function check(){
   policy.maxPerTxXlm = Number($("capTx").value) || 0;
   policy.maxPerDayXlm = Number($("capDay").value) || 0;

@@ -1,11 +1,11 @@
 from decimal import Decimal
 from orbitpay_guard.policy import Policy, evaluate
-DEST="G"+"A"*55
+DEST="GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR"
 def pol(**kw): return Policy(allowlist={DEST}, **kw)
 def test_approved_payment():
     d=evaluate(pol(), DEST, "1.5", "invoice 42"); assert d.approved and d.reasons==["approved"]
 def test_allowlist_blocks_stranger():
-    d=evaluate(pol(), "G"+"B"*55, "1", "x"); assert not d.approved and "destination_not_allowlisted" in d.reasons
+    d=evaluate(pol(), "GBI4UEL6PBGICRBKHR46X262KOXP52KOBFFAXS33ASS4QKCN2YPZSTSP", "1", "x"); assert not d.approved and "destination_not_allowlisted" in d.reasons
 def test_per_tx_cap():
     d=evaluate(pol(), DEST, "999", "x"); assert "exceeds_per_tx_cap" in d.reasons
 def test_daily_cap_accumulates():

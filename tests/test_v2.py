@@ -2,7 +2,7 @@ import json, os, tempfile
 from decimal import Decimal
 from orbitpay_guard.policy import AssetCaps, MultiAssetPolicy, evaluate_asset
 from orbitpay_guard.audit import AuditLog, verify
-DEST = "G" + "A" * 55
+DEST = "GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR"
 
 def mpol():
     return MultiAssetPolicy(allowlist={DEST}, caps={
