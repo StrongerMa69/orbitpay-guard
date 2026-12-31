@@ -51,7 +51,7 @@ Verify any testnet transaction:
 PYTHONPATH=src python -m orbitpay_guard.cli verify <tx_hash>
 ```
 
-Tests (7 Python policy tests + 10 browser-mirror tests):
+Tests (13 Python tests + 10 browser-mirror tests + 1 Rust contract test):
 
 ```bash
 PYTHONPATH=src python -m pytest -q
@@ -69,6 +69,62 @@ node tests/test_ui_policy.mjs
 ## Honest status
 
 Working: policy engine + tests, interactive browser UI demo (`docs/`), testnet payment submission and Horizon verification, CLI (`demo` / `check` / `verify`).
-Not yet built: mainnet mode (deliberately opt-in only), multi-asset (USDC) caps, persistent audit store, Soroban escrow contract. Secrets are read from `STELLAR_SECRET` env only and never logged or committed.
+Not yet built: mainnet mode (deliberately opt-in only), real users/traction. Built in v2: multi-asset (XLM/USDC) caps, tamper-evident audit log, Soroban SpendingGuard contract on testnet (see below). Secrets are read from `STELLAR_SECRET` env only and never logged or committed.
 
 Built for Stellar Hacks: Full Orbit. MIT license.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[AI agent / LLM tool call] --> B{OrbitPay Guard policy}
+    B -->|denied: machine-readable reasons| A
+    B -->|approved| C[stellar-sdk build + sign]
+    C --> D[Stellar network]
+    B --> E[Tamper-evident audit log<br/>SHA-256 hash chain]
+    F[Human admin] -->|caps + allowlist| G[Soroban SpendingGuard contract]
+    B -.->|authorize destination, amount| G
+    G -->|approved / denied event| E
+```
+
+Defense in depth: the off-chain policy stops a bad payment before signing;
+the on-chain Soroban contract is the human-set policy registry of record, so
+caps and allowlist cannot be talked past by a prompt-injected agent.
+
+## Soroban contract (testnet, live)
+
+`contracts/spending_guard` — admin-set per-tx/daily caps + destination
+allowlist; `authorize(destination, amount)` records the outcome on-chain,
+emits `approved`/`denied` events, and denied requests never consume the
+daily budget.
+
+- Contract ID: `CCMFYPKXYYJJY6OP25XC2FNZKTFM3PKEPVFP6DMEHYP7WSI2UA5KPKC3`
+- Lab: https://lab.stellar.org/r/testnet/contract/CCMFYPKXYYJJY6OP25XC2FNZKTFM3PKEPVFP6DMEHYP7WSI2UA5KPKC3
+- Deploy tx: `d6a3534d16922683d344b19ef7d7af3d0737b799c88cb8f8cefcd35e8a073ed9`
+- Approved `authorize` 1.5 XLM → `true`, event `approved`:
+  https://stellar.expert/explorer/testnet/tx/4725618d97c20ff339338465397cf1d688c0784341a84021ffe0e7f13e335e67
+- Denied `authorize` 999 XLM → `false`, event `denied`, budget untouched:
+  https://stellar.expert/explorer/testnet/tx/c9c3a843d5164c17398d49b14e68895e1b5a3f440ad3a229685e18b1dc8601c3
+- On-chain stats after both calls: `stats = [1, 1]`, `spent_today = 15000000` stroops
+- Build/test: `cd contracts/spending_guard && cargo test && stellar contract build`
+  (wasm 4,329 bytes optimized, 8 exported functions)
+
+## Multi-asset caps + audit log (v2)
+
+- Per-asset caps: XLM and USDC budgets are independent; unknown assets are
+  denied fail-closed (`asset_not_allowed`).
+- Every decision is appended to a tamper-evident JSONL audit log with a
+  SHA-256 hash chain (`orbitpay_guard/audit.py`); editing history breaks
+  `verify()`.
+- Agent-framework drop-in: `examples/agent_integration.py` wraps any agent
+  payment tool in ~10 lines (LangChain/CrewAI/AutoGen/custom).
+- CI: `.github/workflows/tests.yml` runs Python + browser-mirror tests.
+
+## Judging criteria mapping
+
+| Criterion | Evidence |
+|---|---|
+| Working (30) | Live testnet payment tx + deployed Soroban contract with approved/denied invoke txs + interactive browser demo + YouTube demo |
+| Innovation (25) | Pre-signing policy guard for AI-agent wallets: allowlist, per-tx/daily and per-asset caps, machine-readable denials, on-chain policy registry |
+| Market fit (25) | Agent payments (x402) need hard spending ceilings; drop-in integration example for agent frameworks |
+| Code quality (20) | 13 Python tests + 10 browser-mirror tests + Rust contract test, CI workflow, MIT, honest status |
