@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitPay Guard — AI-agent payment policy demo</title>
+<style>
+  :root{--bg:#0b1020;--card:#141b33;--line:#26305a;--text:#eef1ff;--muted:#9aa6d8;--ok:#2ee6a8;--bad:#ff6b81;--accent:#7c9cff}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#23306e,var(--bg));color:var(--text)}
+  main{max-width:980px;margin:0 auto;padding:32px 18px 56px}
+  h1{font-size:2.2rem;margin:0 0 6px} .tag{color:var(--muted);font-size:1.05rem;margin:0 0 22px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  label{display:block;font-size:.82rem;color:var(--muted);margin:12px 0 5px}
+  input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1430;color:var(--text);font-size:.95rem}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{cursor:pointer;border:1px solid var(--line);background:#1b2550;color:var(--text);border-radius:999px;padding:8px 14px;font-size:.9rem}
+  button:hover{border-color:var(--accent)} .primary{background:var(--accent);color:#0b1020;font-weight:700;border:none;width:100%;padding:13px;margin-top:18px;font-size:1rem}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  .verdict{font-size:1.7rem;font-weight:800;margin:4px 0} .ok{color:var(--ok)} .bad{color:var(--bad)}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 11px;margin:3px 4px 3px 0;font-family:ui-monospace,monospace;font-size:.82rem}
+  .mono{font-family:ui-monospace,monospace;word-break:break-all;font-size:.82rem;color:var(--muted)}
+  .bar{height:12px;background:#0d1430;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));width:0%;transition:width .4s}
+  a{color:var(--accent)} .note{color:var(--muted);font-size:.88rem;line-height:1.55}
+  ul{line-height:1.7;color:var(--muted);padding-left:20px} b{color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+  <h1>🛡️ OrbitPay Guard</h1>
+  <p class="tag">A spending-policy guard so AI agents can pay on Stellar without a blank cheque.</p>
+
+  <div class="grid">
+    <section class="card">
+      <div class="presets">
+        <button data-preset="denied">🚫 Denied: 999 XLM</button>
+        <button data-preset="approved">✅ Approved: 1.5 XLM</button>
+        <button data-preset="stranger">👤 Stranger destination</button>
+        <button data-preset="nomemo">📝 No memo</button>
+      </div>
+      <label>Destination account</label>
+      <input id="destination" spellcheck="false">
+      <div class="row">
+        <div><label>Amount (XLM)</label><input id="amount" inputmode="decimal"></div>
+        <div><label>Memo (required, ≤28 bytes)</label><input id="memo"></div>
+      </div>
+      <div class="row">
+        <div><label>Per-transaction cap (XLM)</label><input id="capTx" inputmode="decimal" value="5"></div>
+        <div><label>Daily cap (XLM)</label><input id="capDay" inputmode="decimal" value="20"></div>
+      </div>
+      <button class="primary" id="check">Evaluate payment request</button>
+      <p class="note">Browser simulation of the exact policy in <span class="mono">src/orbitpay_guard/policy.py</span>. Nothing is signed or submitted here — the real testnet proof is linked below.</p>
+    </section>
+
+    <section class="card">
+      <div class="verdict" id="verdict">—</div>
+      <div id="reasons"></div>
+      <label>Request hash (SHA-256, audit log)</label>
+      <div class="mono" id="hash">—</div>
+      <label>Daily budget used</label>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="note" id="budget">0 / 20 XLM spent today (denials never consume budget)</div>
+      <label>Allowlist (only these can be paid)</label>
+      <div class="mono" id="allowlist"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">Live Stellar testnet proof</h2>
+    <ul>
+      <li>Over-cap <b>999 XLM</b> request refused <b>before signing</b>; compliant <b>1.5 XLM</b> payment submitted and Horizon-verified.</li>
+      <li>Transaction: <a href="https://stellar.expert/explorer/testnet/tx/c6062ff160d3b3c380e825cc47f15490b991843e0b697da14c25f07b7eb35a0e">c6062ff1…35a0e</a> · ledger 6535584 · memo “orbitpay demo” · successful: true</li>
+      <li>Code, tests and CLI demo: <a href="https://github.com/StrongerMa69/orbitpay-guard">github.com/StrongerMa69/orbitpay-guard</a></li>
+    </ul>
+    <p class="note">Honest status: policy engine + tests + testnet submission working. Mainnet mode is deliberately opt-in only and not enabled; no real funds, no users claimed. Built for Stellar Hacks: Full Orbit.</p>
+  </section>
+</main>
+<script type="module">
+import { evaluatePolicy, requestHash } from "./policy.js";
+const MERCHANT = "GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR";
+const STRANGER = "G" + "B".repeat(55);
+const policy = { allowlist: [MERCHANT], maxPerTxXlm: 5, maxPerDayXlm: 20, requireMemo: true, spentTodayXlm: 0 };
+const $ = (id) => document.getElementById(id);
+$("allowlist").textContent = MERCHANT;
+const presets = {
+  denied:   { destination: MERCHANT, amount: "999", memo: "invoice 42" },
+  approved: { destination: MERCHANT, amount: "1.5", memo: "orbitpay demo" },
+  stranger: { destination: STRANGER, amount: "1", memo: "invoice 42" },
+  nomemo:   { destination: MERCHANT, amount: "1", memo: "" },
+};
+function apply(p){ $("destination").value=p.destination; $("amount").value=p.amount; $("memo").value=p.memo; }
+async function check(){
+  policy.maxPerTxXlm = Number($("capTx").value) || 0;
+  policy.maxPerDayXlm = Number($("capDay").value) || 0;
+  const destination = $("destination").value.trim(), amount = $("amount").value.trim(), memo = $("memo").value;
+  const d = evaluatePolicy(policy, destination, amount, memo);
+  const v = $("verdict");
+  v.textContent = d.approved ? "✅ APPROVED — safe to sign" : "🚫 DENIED — never signed";
+  v.className = "verdict " + (d.approved ? "ok" : "bad");
+  $("reasons").innerHTML = d.reasons.map(r => `<span class="chip">${r}</span>`).join("");
+  $("hash").textContent = await requestHash(destination, amount, memo);
+  const pct = policy.maxPerDayXlm ? Math.min(100, policy.spentTodayXlm / policy.maxPerDayXlm * 100) : 0;
+  $("fill").style.width = pct + "%";
+  $("budget").textContent = `${policy.spentTodayXlm} / ${policy.maxPerDayXlm} XLM spent today (denials never consume budget)`;
+}
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { apply(presets[b.dataset.preset]); check(); });
+$("check").onclick = check;
+apply(presets.denied); check();
+</script>
+</body>
+</html>

@@ -13,6 +13,23 @@ Only an approved request is built, signed, and submitted via the official `stell
 
 **Who it is for.** Anyone letting an AI agent pay for APIs, data, or services on Stellar — freelancers, indie builders, and agent-platform developers who need a hard spending ceiling an agent cannot talk its way past.
 
+## Interactive demo (browser, no install)
+
+Open [`docs/index.html`](docs/index.html) in any browser (or serve the folder:
+`python3 -m http.server -d docs 8000`). It is GitHub Pages-ready
+(Settings → Pages → deploy from `main` / `docs`).
+
+Try the presets: **Denied 999 XLM** (over the 5 XLM per-tx cap),
+**Approved 1.5 XLM**, **Stranger destination**, **No memo**. The page mirrors
+`policy.py` exactly — same checks, same machine-readable reason codes, same
+SHA-256 request hash — and shows the daily-budget bar (denials never consume
+budget). It is a simulation only: nothing is signed in the browser; the real
+testnet transaction proof is below.
+
+Demo screenshot + short video (denied 999 XLM → approved 1.5 XLM → testnet
+tx) are attached to the DoraHacks submission; regenerate the frames locally
+with `python3 demo-assets/render_demo.py`.
+
 ## How to run
 
 ```bash
@@ -34,10 +51,11 @@ Verify any testnet transaction:
 PYTHONPATH=src python -m orbitpay_guard.cli verify <tx_hash>
 ```
 
-Tests (7 policy tests: allowlist, caps, daily accumulation, memo rules, bad amounts, denial budget):
+Tests (7 Python policy tests + 10 browser-mirror tests):
 
 ```bash
 PYTHONPATH=src python -m pytest -q
+node tests/test_ui_policy.mjs
 ```
 
 ## Live testnet proof
@@ -50,7 +68,7 @@ PYTHONPATH=src python -m pytest -q
 
 ## Honest status
 
-Working: policy engine + tests, testnet payment submission and Horizon verification, CLI (`demo` / `check` / `verify`).
+Working: policy engine + tests, interactive browser UI demo (`docs/`), testnet payment submission and Horizon verification, CLI (`demo` / `check` / `verify`).
 Not yet built: mainnet mode (deliberately opt-in only), multi-asset (USDC) caps, persistent audit store, Soroban escrow contract. Secrets are read from `STELLAR_SECRET` env only and never logged or committed.
 
 Built for Stellar Hacks: Full Orbit. MIT license.
