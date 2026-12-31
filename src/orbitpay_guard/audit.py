@@ -25,7 +25,12 @@ class AuditLog:
                 for line in fh:
                     line = line.strip()
                     if line:
-                        self._prev = json.loads(line)["entry_hash"]
+                        try:
+                            self._prev = json.loads(line)["entry_hash"]
+                        except (json.JSONDecodeError, KeyError, TypeError) as exc:
+                            raise ValueError(
+                                f"audit log {path} is corrupt; refusing to fork the chain"
+                            ) from exc
 
     def append(self, *, destination: str, asset: str, amount: str, memo: str,
                approved: bool, reasons: list[str], request_hash: str,
@@ -57,7 +62,12 @@ def verify(path: str) -> tuple[bool, int, str]:
             line = line.strip()
             if not line:
                 continue
-            entry = json.loads(line)
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                return False, count + 1, f"invalid JSON at entry {count + 1}"
+            if not isinstance(entry, dict):
+                return False, count + 1, f"entry {count + 1} is not an object"
             count += 1
             if entry.get("prev_hash") != prev:
                 return False, count, f"prev_hash mismatch at entry {count}"

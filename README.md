@@ -18,7 +18,7 @@ txs linked below. Everything claimed here is linked; limits are stated in
 **What this does.** OrbitPay Guard sits between an agent's payment intent and the Stellar transaction builder. Every payment request is evaluated against a human-set policy:
 
 - **Allowlist** — only pre-approved destination accounts can be paid.
-- **Per-transaction cap** and **rolling 24h daily cap** (XLM).
+- **Per-transaction cap** and **24h daily cap** (XLM, fixed window from policy start).
 - **Memo required** (max 28 bytes, Stellar text-memo limit) so every payment is auditable.
 - **Emergency freeze** — a human kill-switch (`frozen=True`) that denies everything.
 - **Fail-closed validation** — bad StrKey checksums, NaN/Infinity amounts, and sub-stroop precision are denied, never rounded.
@@ -69,9 +69,10 @@ Verify any testnet transaction:
 PYTHONPATH=src python -m orbitpay_guard.cli verify <tx_hash>
 ```
 
-Tests (23 Python tests + 14 browser-mirror tests + 1 Rust contract test):
+Tests (32 Python tests + 16 browser-mirror tests + 1 Rust contract test):
 
 ```bash
+pip install pytest  # test-only; not in requirements.txt
 PYTHONPATH=src python -m pytest -q
 node tests/test_ui_policy.mjs
 ```
@@ -87,7 +88,7 @@ node tests/test_ui_policy.mjs
 ## Honest status
 
 Working: policy engine + tests, interactive browser UI demo (`docs/`), testnet payment submission and Horizon verification, CLI (`demo` / `check` / `verify`).
-Not yet built: mainnet mode (deliberately opt-in only), real users/traction. Built in v2: multi-asset (XLM/USDC) caps, tamper-evident audit log, Soroban SpendingGuard contract on testnet (see below). Built in v3: emergency freeze, fail-closed StrKey/amount validation, two-phase budget commit, x402 payment-requirement adapter, SECURITY.md threat model. Secrets are read from `STELLAR_SECRET` env only and never logged or committed.
+Not yet built: mainnet mode (deliberately opt-in only), real users/traction. Built in v2: multi-asset (XLM/USDC) caps, tamper-evident audit log, Soroban SpendingGuard contract on testnet (see below). Built in v3: emergency freeze, fail-closed StrKey/amount validation, two-phase budget commit, x402 payment-requirement adapter, SECURITY.md threat model. Built in v4 (local, pending push): malformed-input hardening (non-string memo, bool/underscore/huge amounts, non-dict x402, corrupt audit log all deny instead of crashing), commit cannot exceed the daily cap, bogus network/allowlist rejected at construction, browser/Python request-hash parity for non-ASCII memos. Secrets are read from `STELLAR_SECRET` env only and never logged or committed.
 
 Built for Stellar Hacks: Full Orbit. MIT license.
 
@@ -169,4 +170,4 @@ daily budget.
 | Working (30) | Live testnet payment tx + deployed Soroban contract with approved/denied invoke txs + interactive browser demo + YouTube demo |
 | Innovation (25) | Pre-signing policy guard for AI-agent wallets: allowlist, per-tx/daily and per-asset caps, freeze kill-switch, x402 402-requirement adapter, machine-readable denials, hash-chain audit, on-chain policy registry |
 | Market fit (25) | Agent payments (x402) need hard spending ceilings; drop-in integration example, pricing hypothesis and roadmap below; no users claimed |
-| Code quality (20) | 23 Python tests + 14 browser-mirror tests + Rust contract test, SECURITY.md threat model, MIT, honest status |
+| Code quality (20) | 32 Python tests + 16 browser-mirror tests + Rust contract test, SECURITY.md threat model, MIT, honest status |

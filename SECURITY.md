@@ -9,7 +9,7 @@ before trusting it with real funds.
 |---|---|
 | Prompt-injected agent tries to drain the wallet in one payment | Per-transaction cap denies before signing; denial is machine-readable, budget untouched |
 | Agent pays an attacker-supplied / hallucinated destination | Allowlist + StrKey checksum validation, fail-closed |
-| Slow drain via many small payments | Rolling 24h daily cap per asset |
+| Slow drain via many small payments | 24h daily cap per asset (fixed window) |
 | Agent pays in an unexpected asset | Unknown assets denied (`asset_not_allowed`) |
 | x402 endpoint quotes an inflated price | `x402_guard` checks the 402 requirement against caps before any authorization is signed |
 | Human spots abuse and wants everything stopped now | `frozen=True` emergency stop denies every request |
@@ -29,6 +29,20 @@ before trusting it with real funds.
   contract admin) can raise them. Protect that key separately.
 - **Fraud by an allowlisted merchant.** Allowlisting is trust; the guard
   limits amount and frequency, not merchant honesty.
+- **Fixed-window boundary.** The daily cap resets all at once 24h after
+  policy start (contract: UTC day bucket), so up to 2x the daily cap can
+  pass across a boundary. It is not a true rolling window yet.
+- **Two-phase race.** `evaluate(commit=False)` does not reserve budget;
+  concurrent approvals can together exceed the daily cap before either
+  commits. `commit()` now refuses to exceed the cap, but a reservation
+  API is still roadmap. Run one guarded payer per policy instance.
+- **Audit tail truncation.** The hash chain detects edits/deletions in
+  the middle, not truncation of the last entries; anchor the head hash
+  externally for that.
+- **Contract `authorize()` is unauthenticated** (any caller can record
+  authorizations and consume the on-chain daily budget — griefing, not
+  theft; it moves no funds). Caller auth is a redeploy item, stated
+  here rather than silently patched over the deployed proof.
 - **Mainnet safety.** Default network is testnet; mainnet is opt-in only
   and unaudited. No real users or funds are claimed.
 

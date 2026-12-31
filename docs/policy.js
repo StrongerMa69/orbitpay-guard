@@ -34,16 +34,24 @@ export function evaluatePolicy(policy, destination, amount, memo = "") {
   else if (!policy.allowlist.includes(destination)) reasons.push("destination_not_allowlisted");
   if (amt > policy.maxPerTxXlm) reasons.push("exceeds_per_tx_cap");
   if (policy.spentTodayXlm + amt > policy.maxPerDayXlm) reasons.push("exceeds_daily_cap");
-  if (policy.requireMemo && !memo.trim()) reasons.push("memo_required");
-  if (new TextEncoder().encode(memo).length > 28) reasons.push("memo_too_long_max_28_bytes");
+  if (typeof memo !== "string") reasons.push("memo_invalid");
+  else {
+    if (policy.requireMemo && !memo.trim()) reasons.push("memo_required");
+    if (new TextEncoder().encode(memo).length > 28) reasons.push("memo_too_long_max_28_bytes");
+  }
   const approved = reasons.length === 0;
   if (approved) policy.spentTodayXlm += amt;
   return { approved, reasons: approved ? ["approved"] : reasons };
 }
 
+// Python json.dumps defaults to ensure_ascii=True (\uXXXX escapes);
+// mirror that so non-ASCII memos hash identically in browser and Python.
+const pyJsonString = (s) => JSON.stringify(String(s)).replace(
+  /[\u007f-\uffff]/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
+
 export async function requestHash(destination, amount, memo) {
   // Same payload shape as Python: json.dumps({...}, sort_keys=True)
-  const payload = `{"amount": ${JSON.stringify(String(amount))}, "destination": ${JSON.stringify(destination)}, "memo": ${JSON.stringify(memo)}}`;
+  const payload = `{"amount": ${pyJsonString(amount)}, "destination": ${pyJsonString(destination)}, "memo": ${pyJsonString(memo)}}`;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

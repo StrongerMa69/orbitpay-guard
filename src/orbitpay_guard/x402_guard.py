@@ -27,8 +27,10 @@ ATOMIC_DECIMALS = 7
 
 
 def _atomic_to_units(amount: str) -> str | None:
+    if isinstance(amount, bool) or not isinstance(amount, (str, int)):
+        return None
     try:
-        atomic = Decimal(str(amount))
+        atomic = Decimal(amount)
     except (InvalidOperation, ValueError):
         return None
     if not atomic.is_finite() or atomic != atomic.to_integral_value():
@@ -43,9 +45,14 @@ def evaluate_x402(policy: MultiAssetPolicy, requirement: dict,
     """Approve/deny one x402 ``accepts`` entry. Defaults to commit=False:
     budget is consumed via ``policy.commit`` only after settlement confirms.
     """
+    if not isinstance(requirement, dict):
+        return Decision(False, ["x402_requirement_invalid"],
+                        asset_request_hash("", "", "", memo if isinstance(memo, str) else ""))
+    if not isinstance(asset_symbols, dict):
+        asset_symbols = {}
     destination = str(requirement.get("payTo", ""))
     raw_asset = str(requirement.get("asset", ""))
-    symbol = asset_symbols.get(raw_asset, "").upper()
+    symbol = str(asset_symbols.get(raw_asset, "")).upper()
     units = _atomic_to_units(requirement.get("amount",
                                                requirement.get("maxAmountRequired", "")))
     rh = asset_request_hash(destination, symbol or raw_asset, units or "", memo)

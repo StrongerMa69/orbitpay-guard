@@ -19,4 +19,10 @@ assert.ok(evaluatePolicy(pol({ frozen: true }), DEST, "1", "x").reasons.includes
 assert.ok(evaluatePolicy(pol(), "G" + "A".repeat(55), "1", "x").reasons.includes("destination_invalid"));
 assert.ok(evaluatePolicy(pol(), DEST, "0.00000001", "x").reasons.includes("amount_too_precise_max_7_decimals"));
 assert.deepEqual(evaluatePolicy(pol(), DEST, "Infinity", "x").reasons, ["amount_not_finite"]);
-console.log("ui policy tests: 14 passed, hash", h.slice(0, 12));
+assert.ok(evaluatePolicy(pol(), DEST, "1", null).reasons.includes("memo_invalid"));
+// Non-ASCII memo hash must match Python json.dumps ensure_ascii payload.
+import { createHash } from "node:crypto";
+const pyPayload = '{"amount": "1.5", "destination": "' + DEST + '", "memo": "caf\\u00e9"}';
+const expected = createHash("sha256").update(pyPayload).digest("hex");
+assert.equal(await requestHash(DEST, "1.5", "café"), expected);
+console.log("ui policy tests: 16 passed, hash", h.slice(0, 12));

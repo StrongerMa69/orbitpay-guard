@@ -23,11 +23,18 @@ def load_keypair_from_env() -> Keypair:
     return Keypair.from_secret(secret)
 
 def send_payment(source: Keypair, destination: str, amount_xlm: str, memo: str) -> dict:
+    # Fail closed instead of silently truncating the memo (which would make
+    # the on-chain memo differ from the policy-approved request hash).
+    from .policy import is_valid_stellar_account
+    if not is_valid_stellar_account(destination):
+        raise ValueError("destination is not a valid Stellar account")
+    if not isinstance(memo, str) or len(memo.encode()) > 28:
+        raise ValueError("memo must be a string of at most 28 bytes")
     server = Server(HORIZON_TESTNET)
     account = server.load_account(source.public_key)
     tx = (TransactionBuilder(account, Network.TESTNET_NETWORK_PASSPHRASE, base_fee=100)
           .append_payment_op(destination, Asset.native(), amount_xlm)
-          .add_memo(TextMemo(memo[:28]))
+          .add_memo(TextMemo(memo))
           .set_timeout(60).build())
     tx.sign(source)
     resp = server.submit_transaction(tx)

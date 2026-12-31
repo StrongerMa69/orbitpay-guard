@@ -11,10 +11,15 @@ DEMO_MERCHANT = "GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR"
 def cmd_check(args) -> int:
     allowlist = ({a.strip() for a in args.allowlist.split(",") if a.strip()}
                  if args.allowlist else {DEMO_MERCHANT})
-    policy = Policy(allowlist=allowlist,
-                    max_per_tx_xlm=Decimal(args.max_per_tx),
-                    max_per_day_xlm=Decimal(args.max_per_day),
-                    frozen=args.frozen)
+    try:
+        policy = Policy(allowlist=allowlist,
+                        max_per_tx_xlm=Decimal(args.max_per_tx),
+                        max_per_day_xlm=Decimal(args.max_per_day),
+                        frozen=args.frozen)
+    except Exception as exc:  # invalid caps/allowlist: deny cleanly, no traceback
+        print(json.dumps({"approved": False, "reasons": ["policy_invalid"],
+                          "error": str(exc)}, indent=2))
+        return 2
     d = evaluate(policy, args.destination, args.amount, args.memo, commit=False)
     print(json.dumps({"approved": d.approved, "reasons": d.reasons,
                       "request_hash": d.request_hash,

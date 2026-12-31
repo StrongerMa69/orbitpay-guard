@@ -21,7 +21,9 @@ audit = AuditLog("orbitpay-audit.jsonl")  # tamper-evident hash chain
 
 def guarded_pay(destination: str, asset: str, amount: str, memo: str) -> dict:
     """Agent payment tool. Only approved requests may proceed to signing."""
-    decision = evaluate_asset(policy, destination, asset, amount, memo)
+    # Two-phase: approve without consuming budget; call
+    # policy.commit(asset, amount) only after Horizon confirms settlement.
+    decision = evaluate_asset(policy, destination, asset, amount, memo, commit=False)
     audit.append(destination=destination, asset=asset, amount=amount, memo=memo,
                  approved=decision.approved, reasons=decision.reasons,
                  request_hash=decision.request_hash)
