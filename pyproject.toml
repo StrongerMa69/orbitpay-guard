@@ -1,0 +1,13 @@
+[build-system]
+requires=["setuptools>=68"]
+build-backend="setuptools.build_meta"
+[project]
+name="orbitpay-guard"
+version="0.1.0"
+description="Spending-policy guard for AI-agent payments on Stellar"
+requires-python=">=3.10"
+dependencies=["stellar-sdk>=10.0","requests>=2.31"]
+[project.scripts]
+orbitpay-guard="orbitpay_guard.cli:main"
+[tool.setuptools.packages.find]
+where=["src"]

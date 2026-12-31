@@ -1,0 +1,28 @@
+.......                                                                  [100%]
+7 passed in 0.02s
+agent=GBI4UEL6PBGICRBKHR46X262KOXP52KOBFFAXS33ASS4QKCN2YPZSTSP
+merchant=GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR
+over-cap decision: {"approved": false, "reasons": ["exceeds_per_tx_cap", "exceeds_daily_cap"]}
+compliant decision: {"approved": true, "reasons": ["approved"], "request_hash": "24d9220c4d6ca302a73689214e2cf608816db237295277d99f819236ef95dd7a"}
+receipt: {
+  "hash": "c6062ff160d3b3c380e825cc47f15490b991843e0b697da14c25f07b7eb35a0e",
+  "ledger": 6535584,
+  "source": "GBI4UEL6PBGICRBKHR46X262KOXP52KOBFFAXS33ASS4QKCN2YPZSTSP",
+  "destination": "GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR",
+  "amount_xlm": "1.5",
+  "memo": "orbitpay demo",
+  "explorer": "https://stellar.expert/explorer/testnet/tx/c6062ff160d3b3c380e825cc47f15490b991843e0b697da14c25f07b7eb35a0e"
+}
+horizon verify: {
+  "hash": "c6062ff160d3b3c380e825cc47f15490b991843e0b697da14c25f07b7eb35a0e",
+  "successful": true,
+  "ledger": 6535584,
+  "memo": "orbitpay demo",
+  "operations": [
+    {
+      "type": "payment",
+      "amount": "1.5000000",
+      "to": "GDVSJJXDKWPMBHF2JHSIG4ZKKPE6S35RB4ERMIRMAROQRXSPTOQXPGHR"
+    }
+  ]
+}
